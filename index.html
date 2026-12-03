@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Home Security</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<style>
+:root{
+  --bg:#060913;
+  --card:rgba(255,255,255,0.05);
+  --card-hover:rgba(255,255,255,0.08);
+  --ink:#f8fafc;
+  --muted:#94a3b8;
+  --line:rgba(255,255,255,0.12);
+  --purple:#8b5cf6;
+  --cyan:#0ea5e9;
+  --green:#10b981;
+  --red:#f43f5e;
+  --shadow:0 20px 50px rgba(0,0,0,0.4);
+  --glow:0 0 25px rgba(139,92,246,0.15);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(139, 92, 246, 0.18), transparent 40%),
+    radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.15), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.1), transparent 40%),
+    linear-gradient(135deg, #030712 0%, #0b1120 50%, #020617 100%);
+  background-attachment:fixed;
+  font:14px/1.5 Inter, system-ui, -apple-system, sans-serif;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:0.25;
+  background-image:radial-gradient(rgba(255,255,255,0.35) 1px, transparent 1px);
+  background-size:20px 20px;
+}
+.wrap{max-width:1400px;margin:auto;padding:24px 20px 48px;position:relative}
+.top,.brand,.topright,.hero,.section-head,.room-title,.row,.metric-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{flex-wrap:wrap;margin-bottom:24px;background:var(--card);border:1px solid var(--line);padding:14px 24px;border-radius:20px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:var(--shadow)}
+.brand{justify-content:flex-start;min-width:0}
+.logo,.room-icon,.ico,.hero-icon{
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,0.15);
+  background:linear-gradient(135deg,rgba(255,255,255,0.1),rgba(255,255,255,0.02));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.2),0 8px 20px rgba(0,0,0,0.2);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.logo{width:44px;height:44px;border-radius:14px;font-size:22px;color:#c4b5fd;flex:none}
+.eyebrow{font-size:10px;letter-spacing:1.5px;color:#a78bfa;font-weight:700;text-transform:uppercase}
+.brand h1{font-size:18px;letter-spacing:-0.3px;margin:2px 0;font-weight:700}
+.topright{flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pill{
+  background:rgba(255,255,255,0.04);border:1px solid var(--line);
+  border-radius:20px;padding:6px 12px;color:var(--muted);font-size:11px;font-weight:500;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.btn{
+  background:linear-gradient(135deg,rgba(139,92,246,0.3),rgba(14,165,233,0.2));
+  color:var(--ink);border:1px solid rgba(196,181,253,0.3);border-radius:12px;
+  padding:8px 14px;font-weight:600;cursor:pointer;transition:all 0.2s ease;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.15),0 4px 12px rgba(0,0,0,0.1);font-size:12px;
+}
+.btn:hover{transform:translateY(-1px);background:linear-gradient(135deg,rgba(139,92,246,0.4),rgba(14,165,233,0.3));border-color:rgba(196,181,253,0.5);box-shadow:var(--glow)}
+.danger{background:rgba(244,63,94,0.15);color:#fda4af;border-color:rgba(251,113,133,0.3)}
+.danger:hover{background:rgba(244,63,94,0.25)}
+.hero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(120deg,rgba(139,92,246,0.15),rgba(14,165,233,0.1) 50%,rgba(255,255,255,0.02));
+  border:1px solid var(--line);border-radius:24px;padding:26px 30px;
+  margin-bottom:24px;box-shadow:var(--shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)
+}
+.hero::after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;right:5%;top:-100px;background:rgba(139,92,246,0.2);filter:blur(40px);pointer-events:none}
+.hero h2{margin:4px 0 6px;font-size:24px;letter-spacing:-0.5px}
+.hero p{color:var(--muted);margin:0;font-size:13px;max-width:580px}
+.section-head{margin:24px 2px 12px;flex-wrap:wrap}
+.section-head h2{font-size:15px;margin:0;letter-spacing:0.2px;font-weight:600}
+.section-head span,.sub,.label{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{
+  min-width:0;position:relative;overflow:hidden;
+  background:var(--card);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);border-radius:20px;padding:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2),inset 0 1px 0 rgba(255,255,255,0.08);
+  transition:all 0.2s ease
+}
+.card:hover{transform:translateY(-2px);border-color:rgba(196,181,253,0.25);background:var(--card-hover);box-shadow:var(--shadow)}
+.room-icon{width:40px;height:40px;border-radius:12px;font-size:20px;flex:none}
+.room-title{justify-content:flex-start;margin-bottom:12px}
+.room-title h3{margin:0;font-size:15px;font-weight:600}
+.room-title p{margin:2px 0 0}
+.ico{width:34px;height:34px;border-radius:10px;font-size:16px;flex:none}
+.tag,.state{
+  font-size:10px;font-weight:700;letter-spacing:0.3px;border-radius:20px;padding:4px 10px;
+  background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2);
+  white-space:nowrap;flex:none
+}
+.metric{font-size:24px;font-weight:800;letter-spacing:-0.5px;margin:10px 0 0;overflow-wrap:anywhere}
+.metric small{font-size:11px;color:var(--muted);font-weight:600}
+.label{margin-top:2px}
+.row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06)}
+.row:last-child{border:0}
+.row .left{min-width:0}
+.name{font-size:12px;font-weight:600}
+.state.bad{background:rgba(244,63,94,0.12);color:#fb7185;border-color:rgba(251,113,133,0.25)}
+.switch{appearance:none;width:42px;height:24px;border-radius:20px;background:rgba(148,163,184,0.25);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:0.2s}
+.switch::before{content:"";position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;left:3px;top:3px;transition:0.2s;box-shadow:0 2px 4px rgba(0,0,0,0.3)}
+.switch:checked{background:linear-gradient(90deg,var(--purple),var(--cyan));border-color:transparent}
+.switch:checked::before{left:21px}
+.two{display:grid;grid-template-columns:1.2fr 0.8fr;gap:14px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;background:rgba(3,7,18,0.4);padding:4px;border:1px solid var(--line);border-radius:12px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:500;transition:0.2s}
+.seg button.active{background:linear-gradient(135deg,rgba(139,92,246,0.3),rgba(14,165,233,0.2));color:#f1f5f9;box-shadow:inset 0 0 0 1px rgba(196,181,253,0.25)}
+.log{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:11px}
+.log time{color:var(--muted);min-width:40px;font-family:monospace}
+.log b,.log span{display:block}
+.log span{color:var(--muted)}
+.alert{background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(255,255,255,0.02));border:1px solid rgba(196,181,253,0.2);border-radius:16px;padding:16px}
+.alert p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#login-section{display:flex;justify-content:center;align-items:center;min-height:92vh}
+.login-card{
+  width:100%;max-width:400px;background:var(--card);
+  border:1px solid var(--line);border-radius:24px;padding:28px;
+  box-shadow:var(--shadow);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)
+}
+.login-card h2{text-align:center;margin:10px 0 20px;font-size:20px}
+.field{margin:12px 0}
+.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;font-weight:500}
+.field input{width:100%;padding:10px 14px;background:rgba(3,7,18,0.5);border:1px solid var(--line);border-radius:10px;color:var(--ink);outline:none;font-size:13px;transition:0.2s}
+.field input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,0.15)}
+.submit{width:100%;padding:10px;background:linear-gradient(135deg,var(--purple),var(--cyan));color:white;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer;transition:0.2s;box-shadow:var(--glow)}
+.submit:hover{opacity:0.9;transform:translateY(-1px)}
+.error{color:var(--red);font-size:11px;text-align:center;margin-top:10px}
+
+/* Navigation latérale */
+.app-layout{display:flex;min-height:100vh}
+.sidebar{width:260px;flex:0 0 260px;min-height:100vh;padding:24px 16px;border-right:1px solid var(--line);background:rgba(6,9,19,0.85);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:20}
+.side-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 24px}
+.side-brand strong{display:block;font-size:16px;letter-spacing:-0.3px;margin-top:2px}
+.side-caption{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:700;padding:0 12px 8px;text-transform:uppercase}
+.page-nav{display:grid;gap:6px;margin:0}
+.page-nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;transition:all 0.2s}
+.page-nav button:hover{background:var(--card-hover);color:var(--ink);transform:translateX(2px)}
+.page-nav button.active{color:var(--ink);background:linear-gradient(135deg,rgba(139,92,246,0.25),rgba(14,165,233,0.15));border-color:rgba(196,181,253,0.25);box-shadow:inset 3px 0 0 var(--purple)}
+.nav-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,0.05);font-size:15px;flex:none}
+.page-nav button.active .nav-icon{background:rgba(139,92,246,0.3);color:#ddd6fe}
+.nav-arrow{margin-left:auto;font-size:18px;opacity:0.4}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:14px 8px 0;color:var(--muted);font-size:10px;display:flex;align-items:center;gap:8px}
+.side-live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);flex:none}
+.workspace{flex:1;min-width:0}
+.mobile-menu{display:none}
+.home-hero{min-height:220px;padding:30px 34px;margin-bottom:24px;display:flex;align-items:center}
+.home-hero .hero-copy{min-width:0;flex:1}
+.home-hero h2{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:10px 0}
+.home-hero p{font-size:13px;line-height:1.6;max-width:560px}
+.hero-visual{position:relative;width:180px;height:160px;flex:none;margin:0 10px 0 auto;display:grid;place-items:center}
+.hero-house{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;font-size:60px;color:#c4b5fd;background:linear-gradient(135deg,rgba(139,92,246,0.25),rgba(14,165,233,0.15));border:1px solid rgba(255,255,255,0.2);box-shadow:var(--shadow);z-index:2}
+.hero-orbit{position:absolute;border:1px solid rgba(196,181,253,0.2);border-radius:50%;inset:6px}
+.orbit-two{inset:24px;border-color:rgba(14,165,233,0.2)}
+.hero-chip{position:absolute;z-index:3;padding:5px 10px;border-radius:16px;background:rgba(3,7,18,0.9);border:1px solid var(--line);font-size:9px;font-weight:700;white-space:nowrap}
+.chip-home{top:10px;right:-10px}.chip-water{bottom:10px;left:-10px}
+.dashboard-page[hidden]{display:none!important}
+
+/* Tablette */
+@media(max-width:1100px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+}
+
+/* Menu mobile : tiroir latéral */
+@media(max-width:950px){
+  .app-layout{display:block}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:260px;height:100vh;transform:translateX(-105%);transition:transform 0.25s ease;box-shadow:var(--shadow)}
+  .sidebar.open{transform:translateX(0)}
+  .mobile-menu{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;margin:0 0 16px 0;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:18px;cursor:pointer}
+}
+
+/* Téléphone */
+@media(max-width:700px){
+  body{font-size:13px}
+  .wrap{padding:14px 12px 36px}
+  .top{padding:12px 14px;margin-bottom:16px;border-radius:16px}
+  .brand h1{font-size:16px}
+  .topright{width:100%;justify-content:flex-start}
+  .pill{font-size:10px;padding:5px 10px}
+  .btn{font-size:11px;padding:7px 12px}
+  .home-hero{flex-direction:column;align-items:flex-start;padding:22px 20px;min-height:auto}
+  .hero-visual{margin:14px auto 0;width:170px;height:150px}
+  .home-hero h2{font-size:24px}
+  .hero{padding:20px}
+  .hero h2{font-size:22px}
+  .grid,.rooms,.two{grid-template-columns:1fr}
+  .grid{gap:12px}
+  .card{padding:14px}
+  .metric{font-size:22px}
+  .row{flex-wrap:wrap;gap:8px}
+  .row .state{margin-left:auto}
+  .login-card{padding:22px}
+  .sidebar{width:82vw;max-width:300px}
+}
+</style>
+</head>
+<body>
+<section id="login-section" class="wrap">
+  <div class="login-card">
+    <div class="brand" style="justify-content:center">
+      <div class="logo">⌂</div>
+      <div>
+        <div class="eyebrow">Smart Home Security</div>
+        <h1>Connexion</h1>
+      </div>
+    </div>
+    <form id="email-login-form">
+      <div class="field">
+        <label for="login-email">Adresse e-mail</label>
+        <input id="login-email" type="email" placeholder="admin@smarthome.com" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="login-password">Mot de passe</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="submit" id="login-btn" type="submit">Se connecter</button>
+      <div id="login-error" class="error" role="alert" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
+<div id="dashboard-container" style="display:none">
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <div class="logo">⌂</div>
+        <div><div class="eyebrow">SMART HOME</div><strong>Control Center</strong></div>
+      </div>
+      <div class="side-caption">MENU PRINCIPAL</div>
+      <nav class="page-nav" aria-label="Navigation principale">
+        <button type="button" class="active" data-page="accueil"><span class="nav-icon">⌂</span><span>Accueil</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="espaces"><span class="nav-icon">▦</span><span>Espaces</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="controle"><span class="nav-icon">◉</span><span>Contrôle</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="alertes"><span class="nav-icon">⚠</span><span>Alertes</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="historique"><span class="nav-icon">◷</span><span>Historique</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="notifications"><span class="nav-icon">♧</span><span>Notifications</span><span class="nav-arrow">›</span></button>
+        <button type="button" data-page="parametres"><span class="nav-icon">⚙</span><span>Paramètres</span><span class="nav-arrow">›</span></button>
+      </nav>
+      <div class="side-bottom"><span class="side-live-dot"></span><span>Surveillance en direct</span></div>
+    </aside>
+
+    <div class="workspace">
+      <main class="wrap">
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Ouvrir la navigation">☰</button>
+        <header class="top">
+          <div class="brand">
+            <div class="logo">⌂</div>
+            <div>
+              <div class="eyebrow">Smart Home</div>
+              <h1>Smart Home Security</h1>
+            </div>
+          </div>
+          <div class="topright">
+            <span class="pill" id="espStatus"><span id="espDot">●</span> ESP32 : Vérification...</span>
+            <button class="btn danger" id="logout-btn">Déconnexion</button>
+          </div>
+        </header>
+
+        <div id="page-accueil" class="dashboard-page">
+          <section class="hero home-hero">
+            <div class="hero-copy">
+              <div class="eyebrow">TABLEAU DE BORD • GESTION DU CONFORT</div>
+              <h2>Votre maison, sous contrôle.</h2>
+              <p>Supervision du confort, suivi des capteurs et prévention des fuites d’eau depuis un espace centralisé.</p>
+              <div class="actions">
+                <button class="btn" type="button" data-goto="espaces">Explorer les espaces <span>→</span></button>
+              </div>
+            </div>
+            <div class="hero-visual">
+              <div class="hero-orbit"></div>
+              <div class="hero-orbit orbit-two"></div>
+              <div class="hero-house">⌂</div>
+              <span class="hero-chip chip-home">⌂ Habitat</span>
+              <span class="hero-chip chip-water">◉ Eau</span>
+            </div>
+          </section>
+          <div class="section-head"><h2>Vue générale</h2><span>Valeurs en temps réel</span></div>
+          <section class="grid">
+            <article class="card"><div class="metric-top"><div class="ico">🌡️</div><span class="tag">SALON</span></div><div class="metric"><span id="temp-val">--</span> <small>°C</small></div><div class="label">Température · DHT11</div></article>
+            <article class="card"><div class="metric-top"><div class="ico">💧</div><span class="tag">SALON</span></div><div class="metric"><span id="hum-val">--</span> <small>%</small></div><div class="label">Humidité · DHT11</div></article>
+            <article class="card"><div class="metric-top"><div class="ico">🔥</div><span class="tag">CUISINE</span></div><div class="metric" id="gas-val">--</div><div class="label">Gaz · MQ-2</div></article>
+            <article class="card"><div class="metric-top"><div class="ico">💦</div><span class="tag">CUISINE</span></div><div class="metric" id="leak-val">--</div><div class="label">Détection de fuite d’eau</div></article>
+          </section>
+        </div>
+
+        <div id="page-espaces" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Les pièces de la maison</h2><span>Contrôle par espace</span></div>
+          <section class="rooms">
+            <article class="card">
+              <div class="room-title"><div class="room-icon">🍽️</div><div><h3>Cuisine</h3><p class="sub">Surveillance sous l’évier</p></div></div>
+              <div class="row"><div class="left"><div class="name">Détecteur de fuite d’eau</div><div class="sub">Capteur sous lavabo</div></div><span class="state" id="kitchenLeakState">--</span></div>
+              <div class="row"><div class="left"><div class="name">Détection de gaz · MQ-2</div><div class="sub">Surveillance de la qualité de l’air</div></div><span class="state" id="kitchenGasState">--</span></div>
+              <div class="row"><div class="left"><div class="name">Éclairage cuisine</div><div class="sub">Commande indépendante</div></div><input class="switch" id="lightKitchen" type="checkbox"></div>
+            </article>
+            <article class="card">
+              <div class="room-title"><div class="room-icon">🛋️</div><div><h3>Salon</h3><p class="sub">Qualité de l’air et confort</p></div></div>
+              <div class="row"><div class="left"><div class="name">Température · DHT11</div></div><b id="salonTemp">-- °C</b></div>
+              <div class="row"><div class="left"><div class="name">Humidité · DHT11</div></div><b id="salonHum">-- %</b></div>
+              <div class="row"><div class="left"><div class="name">Ventilation</div></div><input class="switch" id="ventSwitch" type="checkbox"></div>
+              <div class="row"><div class="left"><div class="name">Éclairage salon</div></div><input class="switch" id="lightSalon" type="checkbox"></div>
+            </article>
+            <article class="card">
+              <div class="room-title"><div class="room-icon">🚿</div><div><h3>Salle de bain</h3><p class="sub">Commande du robinet et éclairage</p></div></div>
+              <div class="row"><div class="left"><div class="name">Détection de proximité · HC-SR04</div><div class="sub">Présence de la main près du robinet</div></div><span class="state" id="proxStatus">--</span></div>
+              <div class="row"><div class="left"><div class="name">Éclairage salle de bain</div></div><input class="switch" id="lightBathroom" type="checkbox"></div>
+            </article>
+            <article class="card">
+              <div class="room-title"><div class="room-icon">🚪</div><div><h3>Couloir</h3><p class="sub">Signalisation sonore</p></div></div>
+              <div class="row"><div class="left"><div class="name">Buzzer</div><div class="sub">Alerte sonore</div></div><span class="state" id="buzzerStatus">INACTIF</span></div>
+            </article>
+            <article class="card">
+              <div class="room-title"><div class="room-icon">🛏️</div><div><h3>Chambre</h3><p class="sub">Éclairage</p></div></div>
+              <div class="row"><div class="left"><div class="name">Éclairage chambre</div></div><input class="switch" id="lightRoom1" type="checkbox"></div>
+            </article>
+            <article class="card" style="grid-column:1/-1">
+              <div class="room-title"><div class="room-icon">🌳</div><div><h3>Extérieur · Gestion de l’eau</h3><p class="sub">Robinet, mesure du débit et électrovanne</p></div></div>
+              <div class="grid">
+                <div><div class="metric-top"><div class="ico">💧</div><span class="tag">YF-S401</span></div><div class="metric"><span id="flow-val">0.0</span> <small>L/min</small></div><div class="label">Débit instantané</div><div class="row"><span class="name">État du débit</span><span class="state" id="flowState">En attente</span></div></div>
+                <div><div class="metric-top"><div class="ico">⚙️</div><span class="tag">ÉLECTROVANNE</span></div><div class="metric" id="valveStatusTag">--</div><div class="label">État réel reçu depuis Firebase</div><div class="row"><span class="name">Ouvrir / fermer la vanne</span><input class="switch" id="valve" type="checkbox"></div><div class="sub">Le changement est envoyé à l’ESP32 via Firebase.</div></div>
+                <div><div class="metric-top"><div class="ico">📊</div><span class="tag">MESURE</span></div><div class="metric">YF-S401</div><div class="label">Suivi du débit d’eau en temps réel</div></div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="page-controle" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Contrôle</h2><span>Modes et commandes générales</span></div>
+          <section class="two">
+            <article class="card">
+              <div class="row">
+                <div><div class="name">Mode de la maison</div><div class="sub">Profil de fonctionnement</div></div>
+                <div class="seg" id="modes"><button class="active" data-mode="Normal">Normal</button><button data-mode="Absence">Absence</button></div>
+                <span id="modeFeedback" class="sub" aria-live="polite">Mode actuel : Normal</span>
+              </div>
+              <div class="actions">
+                <button class="btn danger" id="cut">⛔ Coupure d’eau d’urgence</button>
+                <button class="btn" id="reset">Réinitialiser la démo</button>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="page-alertes" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Alertes</h2><span>État de sécurité</span></div>
+          <article class="card"><div class="alert"><b id="alertTitle">Système sous surveillance</b><p id="alertDesc">Aucune alerte active pour le moment.</p></div></article>
+        </div>
+
+        <div id="page-historique" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Historique</h2><span>Journal des événements</span></div>
+          <section class="card" id="history"><div class="log"><time>--:--</time><div><b>Interface Firebase initialisée</b><span>En attente des données du système</span></div></div></section>
+        </div>
+
+        <div id="page-notifications" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Notifications</h2><span>Alertes à distance</span></div>
+          <section class="card"><div class="name">Notifications non configurées</div><p class="sub">Cette section est réservée à la configuration des notifications. Aucun service SMS ou Telegram n’est actuellement relié.</p></section>
+        </div>
+
+        <div id="page-parametres" class="dashboard-page" hidden>
+          <div class="section-head"><h2>Paramètres de détection</h2><span>Configuration de la sécurité de l’eau</span></div>
+          <section class="card">
+            <div class="name">Seuil de détection d’un débit continu</div>
+            <div class="sub">En mode Normal, une circulation continue dépassant ce seuil déclenche l’alerte. En mode Absence, toute circulation d’eau est traitée comme une fuite.</div>
+            <div class="actions" style="align-items:end">
+              <div class="field" style="margin:0;min-width:110px;flex:1"><label for="leakThresholdValue">Durée</label><input id="leakThresholdValue" type="number" min="1" step="1" value="30"></div>
+              <div class="field" style="margin:0;min-width:130px;flex:1"><label for="leakThresholdUnit">Unité</label><select id="leakThresholdUnit" style="width:100%;padding:10px;background:rgba(3,7,18,0.5);border:1px solid var(--line);border-radius:10px;color:var(--ink)"><option value="seconds">Secondes</option><option value="minutes">Minutes</option><option value="hours">Heures</option></select></div>
+              <button class="btn" id="saveLeakThreshold">Enregistrer le seuil</button>
+            </div>
+            <div class="sub" id="thresholdFeedback" aria-live="polite" style="margin-top:10px">Seuil par défaut : 30 secondes.</div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const pageButtons=[...document.querySelectorAll('.page-nav button')];
+const pageIds=['accueil','espaces','controle','alertes','historique','notifications','parametres'];
+function showPage(page){
+  pageIds.forEach(id=>{const el=document.getElementById('page-'+id);if(el)el.hidden=id!==page;});
+  pageButtons.forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+}
+pageButtons.forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.page)));
+
+const sidebar=document.getElementById('sidebar');
+const menuButton=document.getElementById('mobile-menu');
+if(menuButton) menuButton.addEventListener('click',()=>sidebar.classList.toggle('open'));
+pageButtons.forEach(button=>button.addEventListener('click',()=>{
+  if(sidebar) sidebar.classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+document.querySelectorAll('[data-goto]').forEach(button=>button.addEventListener('click',()=>{
+  showPage(button.dataset.goto);
+  if(sidebar) sidebar.classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+document.addEventListener('click',event=>{
+  if(window.innerWidth<=950 && sidebar && sidebar.classList.contains('open') &&
+     !sidebar.contains(event.target) && event.target!==menuButton) sidebar.classList.remove('open');
+});
+
+const firebaseConfig={apiKey:"AIzaSyB4ucIjve9PGP7SMIjhaCNoBTOS5vufa4c",authDomain:"smart-home-security-a0de3.firebaseapp.com",databaseURL:"https://smart-home-security-a0de3-default-rtdb.europe-west1.firebasedatabase.app",projectId:"smart-home-security-a0de3",storageBucket:"smart-home-security-a0de3.firebasestorage.app",messagingSenderId:"444285475508",appId:"1:444285475508:web:60503053e18d84766655e1"};
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebase.auth(),$=id=>document.getElementById(id);
+
+$('email-login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = $('login-email').value.trim();
+  const password = $('login-password').value;
+  const errorBox = $('login-error');
+  const button = $('login-btn');
+
+  errorBox.textContent = '';
+  if (!email || !password) {
+    errorBox.textContent = 'Veuillez remplir tous les champs.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Connexion en cours…';
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+  } catch (error) {
+    const messages = {
+      'auth/invalid-email': 'Adresse e-mail invalide.',
+      'auth/user-not-found': 'Aucun compte ne correspond à cette adresse.',
+      'auth/wrong-password': 'Mot de passe incorrect.',
+      'auth/invalid-credential': 'Adresse e-mail ou mot de passe incorrect.',
+      'auth/too-many-requests': 'Trop de tentatives. Réessayez plus tard.',
+      'auth/network-request-failed': 'Problème de connexion Internet.',
+      'auth/operation-not-allowed': 'Activez Email/Password dans Firebase Authentication.'
+    };
+    errorBox.textContent = messages[error.code] || ('Erreur Firebase : ' + (error.code || error.message));
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Se connecter';
+  }
+});
+
+auth.onAuthStateChanged(user=>{if(user){$('login-section').style.display='none';$('dashboard-container').style.display='block';log('Connexion réussie','Utilisateur authentifié');}else{$('login-section').style.display='flex';$('dashboard-container').style.display='none';}});
+$('logout-btn').onclick=()=>auth.signOut().then(()=>location.reload());
+const historyBox=$('history');function log(title,detail){let row=document.createElement('div');row.className='log';let t=document.createElement('time'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');t.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});b.textContent=title;s.textContent=detail;d.append(b,s);row.append(t,d);historyBox.prepend(row);while(historyBox.children.length>8)historyBox.lastElementChild.remove();}
+function listen(path,fn){db.ref(path).on('value',s=>fn(s.val()));}
+
+let espLastSeen=null;
+let serverTimeOffset=null;
+
+function renderEspStatus(){
+  const badge=$('espStatus');
+  if(typeof espLastSeen!=='number' || !Number.isFinite(espLastSeen) ||
+     typeof serverTimeOffset!=='number' || !Number.isFinite(serverTimeOffset)){
+    badge.innerHTML='<span style="color:var(--muted)">●</span> ESP32 : VÉRIFICATION';
+    badge.style.color='var(--muted)';
+    return;
+  }
+  const serverNow=Date.now()+serverTimeOffset;
+  const difference=serverNow-espLastSeen;
+  const online=difference>=0 && difference<15000;
+  badge.innerHTML=online
+    ? '<span style="color:var(--green)">●</span> ESP32 : CONNECTÉ'
+    : '<span style="color:var(--red)">●</span> ESP32 : DÉCONNECTÉ';
+  badge.style.color=online?'var(--green)':'var(--red)';
+}
+
+db.ref('.info/serverTimeOffset').on('value',snapshot=>{
+  const value=Number(snapshot.val());
+  serverTimeOffset=Number.isFinite(value)?value:null;
+  renderEspStatus();
+});
+
+db.ref('SmartHome/Status/lastSeen').on('value',snapshot=>{
+  const raw=snapshot.val();
+  const value=(raw===null)?NaN:Number(raw);
+  espLastSeen=Number.isFinite(value)?value:null;
+  renderEspStatus();
+});
+
+setInterval(renderEspStatus,5000);
+listen('sensors/temperature',v=>{$('temp-val').textContent=v??'--';$('salonTemp').textContent=(v??'--')+' °C';});
+listen('sensors/humidity',v=>{$('hum-val').textContent=v??'--';$('salonHum').textContent=(v??'--')+' %';});
+listen('sensors/flowRate',v=>{
+  const rate=Number(v);
+  $('flow-val').textContent=(Number.isFinite(rate)?rate:0).toFixed(1);
+  const flowing=Number.isFinite(rate)&&rate>0.1;
+  $('flowState').textContent=flowing?'Eau en circulation':'Aucun débit';
+});
+listen('sensors/gas',v=>{let a=v==='Alerte'||v===1||v===true;$('gas-val').textContent=a?'ALERTE !':'Faible';$('gas-val').style.color=a?'var(--red)':'var(--ink)';$('kitchenGasState').textContent=a?'ALERTE':'Normal';$('kitchenGasState').className='state'+(a?' bad':'');if(a){$('alertTitle').textContent='Alerte gaz';$('alertDesc').textContent='Gaz détecté dans la cuisine.';log('Alerte gaz','Détection par MQ-2.');}});
+listen('sensors/waterLeak',v=>{let a=v==='Fuite'||v===1||v===true;$('leak-val').textContent=a?'FUITE !':'Aucune';$('leak-val').style.color=a?'var(--red)':'var(--ink)';$('kitchenLeakState').textContent=a?'FUITE DÉTECTÉE':'Aucune fuite';$('kitchenLeakState').className='state'+(a?' bad':'');if(a){$('alertTitle').textContent='Alerte fuite d’eau';$('alertDesc').textContent='Eau détectée sous le lavabo.';log('Alerte eau','Fuite détectée dans la cuisine.');}});
+listen('sensors/proximity',v=>$('proxStatus').textContent=(v===1||v==='Main Présente'||v===true)?'Main présente':'Aucune main');
+function bind(id,path,label){let el=$(id);listen(path,v=>el.checked=(v==1||v===true));el.addEventListener('change',()=>{let v=el.checked?1:0;db.ref(path).set(v);log(label,v?'Activé':'Désactivé');});}
+bind('lightSalon','actuators/light','Éclairage salon');bind('ventSwitch','actuators/ventilation','Ventilation');bind('valve','actuators/valve','Électrovanne');
+bind('lightKitchen','actuators/lights/kitchen','Éclairage cuisine');bind('lightBathroom','actuators/lights/bathroom','Éclairage salle de bain');bind('lightRoom1','actuators/lights/room1','Éclairage chambre');
+listen('actuators/valve',v=>$('valveStatusTag').textContent=v==1?'Ouverte':'Fermée');
+listen('actuators/buzzer',v=>{let a=v==1||v===true;$('buzzerStatus').textContent=a?'ACTIF (ALARME)':'INACTIF';$('buzzerStatus').className='state'+(a?' bad':'');});
+
+const modeButtons=[...document.querySelectorAll('#modes button')];
+const modeFeedback=$('modeFeedback');
+function showMode(mode){
+  modeButtons.forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  if(modeFeedback) modeFeedback.textContent='Mode actuel : '+mode;
+}
+listen('system/mode',v=>{
+  const normalized=String(v??'Normal').trim().toLowerCase();
+  const mode=normalized==='absence'?'Absence':'Normal';
+  showMode(mode);
+});
+modeButtons.forEach(button=>{
+  button.addEventListener('click',async()=>{
+    const selectedMode=button.dataset.mode;
+    showMode(selectedMode);
+    if(modeFeedback) modeFeedback.textContent='Enregistrement du mode '+selectedMode+'…';
+    try{
+      await db.ref('system/mode').set(selectedMode);
+      showMode(selectedMode);
+      if(modeFeedback) modeFeedback.textContent='Mode '+selectedMode+' enregistré.';
+      log('Mode modifié','Mode : '+selectedMode);
+    }catch(error){
+      if(modeFeedback) modeFeedback.textContent='Échec Firebase : '+(error.code||error.message);
+    }
+  });
+});
+
+const thresholdValue=$('leakThresholdValue'),thresholdUnit=$('leakThresholdUnit'),thresholdFeedback=$('thresholdFeedback');
+listen('system/leakThreshold',v=>{
+ if(v&&typeof v==='object'){
+  if(Number.isFinite(Number(v.value)))thresholdValue.value=v.value;
+  if(['seconds','minutes','hours'].includes(v.unit))thresholdUnit.value=v.unit;
+  if(thresholdFeedback) thresholdFeedback.textContent='Seuil chargé depuis Firebase.';
+ }
+});
+$('saveLeakThreshold').onclick=()=>{
+ const value=Number(thresholdValue.value),unit=thresholdUnit.value;
+ if(!Number.isInteger(value)||value<1){thresholdFeedback.textContent='Veuillez saisir une durée entière >= 1.';return;}
+ const factor={seconds:1,minutes:60,hours:3600}[unit];
+ db.ref('system/leakThreshold').set({value,unit,durationSeconds:value*factor})
+ .then(()=>{thresholdFeedback.textContent='Seuil enregistré dans Firebase.';log('Seuil de fuite modifié',value+' '+unit);})
+ .catch(error=>{thresholdFeedback.textContent='Échec Firebase : '+(error.code||error.message);});
+};
+
+$('cut').onclick=()=>{db.ref('actuators/valve').set(0);log('Coupure d’urgence','Fermeture commandée depuis le tableau de bord.');};
+$('reset').onclick=()=>{db.ref('system/mode').set('Normal');log('Réinitialisation','Retour au mode Normal.');};
+</script>
+</body>
+</html>
